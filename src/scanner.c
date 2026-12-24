@@ -27,10 +27,8 @@ unsigned tree_sitter_bicep_external_scanner_serialize(void *payload, char *buffe
 }
 
 void tree_sitter_bicep_external_scanner_deserialize(void *payload, const char *buffer, unsigned length) {
-    if (length == 1) {
-        Scanner *scanner = (Scanner *)payload;
-        scanner->quote_before_end_count = buffer[0];
-    }
+    Scanner *scanner = (Scanner *)payload;
+    scanner->quote_before_end_count = length == 1 ? (uint8_t)buffer[0] : 0;
 }
 
 bool tree_sitter_bicep_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
@@ -73,7 +71,9 @@ bool tree_sitter_bicep_external_scanner_scan(void *payload, TSLexer *lexer, cons
 
                         // How many quotes to advance on the next external scanner invocation
                         while (lexer->lookahead == '\'') {
-                            scanner->quote_before_end_count++;
+                            if (scanner->quote_before_end_count < UINT8_MAX) {
+                                scanner->quote_before_end_count++;
+                            }
                             advance(lexer);
                         }
 

@@ -1,22 +1,8 @@
-==============================================
-Simple import statement
-==============================================
+==========
+Named import
+==========
 
-import { foo } from './bar.bicep'
-
----
-
-(infrastructure
-  (import_functionality
-    (identifier)
-    (string
-      (string_content))))
-
-==============================================
-Simple alias import statement
-==============================================
-
-import { foo as bar } from './bar.bicep'
+import { alpha, beta } from './shared.bicep'
 
 ---
 
@@ -27,11 +13,26 @@ import { foo as bar } from './bar.bicep'
     (string
       (string_content))))
 
-==============================================
-Simple wildcard import statement
-==============================================
+==========
+Renamed import
+==========
 
-import * as bar from './bar.bicep'
+import { alpha as first } from './shared.bicep'
+
+---
+
+(infrastructure
+  (import_functionality
+    (identifier)
+    (identifier)
+    (string
+      (string_content))))
+
+==========
+Wildcard import
+==========
+
+import * as shared from './shared.bicep'
 
 ---
 
@@ -41,9 +42,9 @@ import * as bar from './bar.bicep'
     (string
       (string_content))))
 
-==============================================
-Simple import
-==============================================
+==========
+Bare import
+==========
 
 import 'sys@1.0.0'
 
@@ -54,167 +55,133 @@ import 'sys@1.0.0'
     (string
       (string_content))))
 
-==============================================
-Simple extension import
-==============================================
+==========
+Provider import
+==========
 
-extension microsoftGraph
+provider 'demo@1.0.0'
+
+---
+
+(infrastructure
+  (import_statement
+    (string
+      (string_content))))
+
+==========
+Provider as a property name
+==========
+
+var settings = {
+  provider: 'demo'
+  extension: 'txt'
+}
+
+---
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (object
+      (object_property
+        (identifier)
+        (string
+          (string_content)))
+      (object_property
+        (identifier)
+        (string
+          (string_content))))))
+
+==========
+Extension
+==========
+
+extension widgets
 
 ---
 
 (infrastructure
   (extension_statement
-    name: (identifier)))
+    (identifier)))
 
-==============================================
+==========
 Extension with alias
-==============================================
+==========
 
-extension microsoftGraph as graph
+extension widgets as w
 
 ---
 
 (infrastructure
   (extension_statement
-    name: (identifier)
-    alias: (identifier)))
+    (identifier)
+    (identifier)))
 
-==============================================
-Extension with properties
-==============================================
+==========
+Extension with configuration
+==========
 
-extension kubernetes with {
-  namespace: 'default'
-  kubeConfig: kubeConfig
+extension widgets with {
+  token: apiToken
+  retries: 3
 }
 
 ---
 
 (infrastructure
   (extension_with_statement
-    name: (identifier)
-    properties: (object
-      (object_property
-        (identifier)
-        (string
-          (string_content)))
-      (object_property
-        (identifier)
-        (identifier)))))
-
-==============================================
-Extension with properties and alias
-==============================================
-
-extension kubernetes with {
-  namespace: 'default'
-  kubeConfig: kubeConfig
-} as k8s
-
----
-
-(infrastructure
-  (extension_with_statement
-    name: (identifier)
-    properties: (object
-      (object_property
-        (identifier)
-        (string
-          (string_content)))
-      (object_property
-        (identifier)
-        (identifier)))
-    alias: (identifier)))
-
-==============================================
-Extension with complex properties
-==============================================
-
-extension azureStorage with {
-  storageAccount: storageAccountName
-  containerName: 'mycontainer'
-  enableVersioning: true
-  retentionDays: 30
-}
-
----
-
-(infrastructure
-  (extension_with_statement
-    name: (identifier)
-    properties: (object
+    (identifier)
+    (object
       (object_property
         (identifier)
         (identifier))
       (object_property
         (identifier)
-        (string
-          (string_content)))
-      (object_property
-        (identifier)
-        (boolean))
-      (object_property
-        (identifier)
         (number)))))
 
-==============================================
-Extension with nested properties
-==============================================
+==========
+Extension with configuration and alias
+==========
 
-extension dataProcessor with {
-  settings: {
-    batchSize: 100
-    timeout: 30
-    retry: {
-      maxAttempts: 3
-      backoffMs: 1000
-    }
+extension widgets with {
+  limits: {
+    size: 10
   }
-  endpoints: ['api1', 'api2']
-  enabled: true
-} as processor
+} as w
 
 ---
 
 (infrastructure
   (extension_with_statement
-    name: (identifier)
-    properties: (object
+    (identifier)
+    (object
       (object_property
         (identifier)
         (object
           (object_property
             (identifier)
-            (number))
-          (object_property
-            (identifier)
-            (number))
-          (object_property
-            (identifier)
-            (object
-              (object_property
-                (identifier)
-                (number))
-              (object_property
-                (identifier)
-                (number))))))
-      (object_property
-        (identifier)
-        (array
-          (string
-            (string_content))
-          (string
-            (string_content))))
-      (object_property
-        (identifier)
-        (boolean)))
-    alias: (identifier)))
+            (number)))))
+    (identifier)))
 
-==============================================
-Simple variable assignment
-==============================================
+==========
+Extension by reference
+==========
 
-var foo = null
+extension 'br:registry.example/widgets:1.0.0' as w
+
+---
+
+(infrastructure
+  (extension_statement
+    (string
+      (string_content))
+    (identifier)))
+
+==========
+Null value
+==========
+
+var nothing = null
 
 ---
 
@@ -223,11 +190,11 @@ var foo = null
     (identifier)
     (null)))
 
-==============================================
-Simple string assignment
-==============================================
+==========
+String value
+==========
 
-var foo = 'aaa'
+var greeting = 'hello'
 
 ---
 
@@ -237,11 +204,11 @@ var foo = 'aaa'
     (string
       (string_content))))
 
-==============================================
-Empty string assignment
-==============================================
+==========
+Empty string
+==========
 
-var foo = ''
+var blank = ''
 
 ---
 
@@ -250,11 +217,11 @@ var foo = ''
     (identifier)
     (string)))
 
-==============================================
-String escape sequence
-==============================================
+==========
+Escaped quote
+==========
 
-var foo = 'a\'a'
+var quoted = 'it\'s'
 
 ---
 
@@ -266,11 +233,26 @@ var foo = 'a\'a'
       (escape_sequence)
       (string_content))))
 
-==============================================
-Multiline string assignment
-==============================================
+==========
+Unicode escape
+==========
 
-var foo = '''aaa'''
+var smile = '\u{1F600}'
+
+---
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (string
+      (escape_sequence))))
+
+==========
+Multiline string
+==========
+
+var note = '''one
+two'''
 
 ---
 
@@ -280,13 +262,167 @@ var foo = '''aaa'''
     (string
       (string_content))))
 
-==============================================
-Object assignment
-==============================================
+==========
+Multiline string with quotes
+==========
 
-var foo = {
-  name: 'hello'
-  location: true
+var note = '''say 'yes' now'''
+
+---
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (string
+      (string_content))))
+
+==========
+Multiline string ending in a quote
+==========
+
+var note = '''say 'yes''''
+
+---
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (string
+      (string_content))))
+
+==========
+Dollar in string
+==========
+
+var price = 'costs $5'
+
+---
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (string
+      (string_content)
+      (string_content)
+      (string_content))))
+
+==========
+Leading and trailing dollar
+==========
+
+var a = '$5'
+var b = 'US$'
+
+---
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (string
+      (string_content)
+      (string_content)))
+  (variable_declaration
+    (identifier)
+    (string
+      (string_content)
+      (string_content))))
+
+==========
+Nested interpolation
+==========
+
+var label = 'a-${'b'}'
+
+---
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (string
+      (string_content)
+      (interpolation
+        (string
+          (string_content))))))
+
+==========
+Comment opener in string
+==========
+
+var a = '/*'
+var b = '''/*'''
+
+---
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (string
+      (string_content)))
+  (variable_declaration
+    (identifier)
+    (string
+      (string_content))))
+
+==========
+Block comments
+==========
+
+/* one * two ** three */
+/**/
+/***/
+/*
+ * starred
+ **/
+var a = 1
+
+---
+
+(infrastructure
+  (comment)
+  (comment)
+  (comment)
+  (comment)
+  (variable_declaration
+    (identifier)
+    (number)))
+
+==========
+Block comment ends at the first terminator
+==========
+
+/* a */ var b = 2 /* c */
+
+---
+
+(infrastructure
+  (comment)
+  (variable_declaration
+    (identifier)
+    (number))
+  (comment))
+
+==========
+Line comment ending in a backslash
+==========
+
+// see C:\temp\
+var a = 1
+
+---
+
+(infrastructure
+  (comment)
+  (variable_declaration
+    (identifier)
+    (number)))
+
+==========
+Object value
+==========
+
+var box = {
+  name: 'crate'
+  full: true
 }
 
 ---
@@ -303,19 +439,99 @@ var foo = {
         (identifier)
         (boolean)))))
 
-==============================================
-For loop
-==============================================
+==========
+Numbers
+==========
 
-resource sa 'Microsoft.Storage/storageAccounts@2019-06-01' = [for storageName in storageAccounts: {
-  name: storageName
-  location: location
-  sku: {
-    name: storageSKU
-  }
-  kind: 'StorageV2'
-  properties: {
-    supportsHttpsTrafficOnly: true
+var a = 7
+var b = -12
+var c = 0
+
+---
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (number))
+  (variable_declaration
+    (identifier)
+    (number))
+  (variable_declaration
+    (identifier)
+    (number)))
+
+==========
+Booleans
+==========
+
+var on = true
+var off = false
+
+---
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (boolean))
+  (variable_declaration
+    (identifier)
+    (boolean)))
+
+==========
+Arrays
+==========
+
+var items = [
+  1
+  -2
+]
+var none = [
+]
+
+---
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (array
+      (number)
+      (number)))
+  (variable_declaration
+    (identifier)
+    (array)))
+
+==========
+Mixed nested array
+==========
+
+var mix = [
+  item
+  [
+    'inner'
+    false
+  ]
+]
+
+---
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (array
+      (identifier)
+      (array
+        (string
+          (string_content))
+        (boolean)))))
+
+==========
+Resource loop
+==========
+
+resource shelf 'Demo.Store/shelves@2024-01-01' = [for shelfName in shelfNames: {
+  name: shelfName
+  settings: {
+    locked: true
   }
 }]
 
@@ -335,112 +551,25 @@ resource sa 'Microsoft.Storage/storageAccounts@2019-06-01' = [for storageName in
           (identifier))
         (object_property
           (identifier)
-          (identifier))
-        (object_property
-          (identifier)
-          (object
-            (object_property
-              (identifier)
-              (identifier))))
-        (object_property
-          (identifier)
-          (string
-            (string_content)))
-        (object_property
-          (identifier)
           (object
             (object_property
               (identifier)
               (boolean))))))))
 
-==============================================
-Numbers
-==============================================
+==========
+Nested resources and accessor
+==========
 
-var myVar = 123
-var myVar2 = -454
-var mvVar3 = 0
+resource shelf 'Demo.Store/shelves@2024-01-01' = {
+  name: 'top'
 
----
-
-(infrastructure
-  (variable_declaration
-    (identifier)
-    (number))
-  (variable_declaration
-    (identifier)
-    (number))
-  (variable_declaration
-    (identifier)
-    (number)))
-
-==============================================
-Booleans
-==============================================
-
-var myVar = false
-var myVar2 = true
-
----
-
-(infrastructure
-  (variable_declaration
-    (identifier)
-    (boolean))
-  (variable_declaration
-    (identifier)
-    (boolean)))
-
-==============================================
-Arrays
-==============================================
-
-var myArray = [
-  5983
-  3923
-  -241
-]
-
-var myEmptyArray = [
-]
-
-var myMixedArray = [
-  myVariable
-  'hello!'
-  true
-  1255
-]
-
----
-
-(infrastructure
-  (variable_declaration
-    (identifier)
-    (array
-      (number)
-      (number)
-      (number)))
-  (variable_declaration
-    (identifier)
-    (array))
-  (variable_declaration
-    (identifier)
-    (array
-      (identifier)
-      (string
-        (string_content))
-      (boolean)
-      (number))))
-
-==============================================
-Nested resource
-==============================================
-
-resource privateEndpoint 'Microsoft.Network/privateEndpoints@2020-06-01' = {
-  resource privateDNSZoneGroup 'privateDnsZoneGroups' = {
-    name: 'dnsgroupname'
+  // first drawer
+  resource drawer 'drawers' = {
+    name: 'left'
   }
 }
+
+output drawerName string = shelf::drawer.name
 
 ---
 
@@ -451,6 +580,11 @@ resource privateEndpoint 'Microsoft.Network/privateEndpoints@2020-06-01' = {
       (string_content))
     (object
       (object_property
+        (identifier)
+        (string
+          (string_content)))
+      (comment)
+      (object_property
         (resource_declaration
           (identifier)
           (string
@@ -459,13 +593,22 @@ resource privateEndpoint 'Microsoft.Network/privateEndpoints@2020-06-01' = {
             (object_property
               (identifier)
               (string
-                (string_content)))))))))
+                (string_content))))))))
+  (output_declaration
+    (identifier)
+    (type
+      (primitive_type))
+    (member_expression
+      (resource_expression
+        (identifier)
+        (identifier))
+      (property_identifier))))
 
-==============================================
-Function call on property
-==============================================
+==========
+Call on a property
+==========
 
-var a = storageAccountVulnerabilityAssessments.listKeys().foo
+var first = warehouse.listBins().first
 
 ---
 
@@ -478,246 +621,4 @@ var a = storageAccountVulnerabilityAssessments.listKeys().foo
           (identifier)
           (property_identifier))
         (arguments))
-      (property_identifier))))
-
-==============================================
-Unicode escape sequence
-==============================================
-
-var surrogate_codepoint = '\u{10437}'
-
----
-
-(infrastructure
-  (variable_declaration
-    (identifier)
-    (string
-      (escape_sequence))))
-
-==============================================
-Multiline string with quote
-==============================================
-
-var foo = '''hello'world'''
-
----
-
-(infrastructure
-  (variable_declaration
-    (identifier)
-    (string
-      (string_content))))
-
-==============================================
-String containing dollar
-==============================================
-
-var foo = 'about $3 fiddy'
-
----
-
-(infrastructure
-  (variable_declaration
-    (identifier)
-    (string
-      (string_content)
-      (string_content)
-      (string_content))))
-
-==============================================
-String starting with dollar
-==============================================
-
-var foo = '$3 fiddy'
-
----
-
-(infrastructure
-  (variable_declaration
-    (identifier)
-    (string
-      (string_content)
-      (string_content))))
-
-==============================================
-String ending with dollar
-==============================================
-
-var foo = 'mucho $'
-
----
-
-(infrastructure
-  (variable_declaration
-    (identifier)
-    (string
-      (string_content)
-      (string_content))))
-
-==============================================
-String in interpolation
-==============================================
-
-var stringInString = 'abc${'def'}'
-
----
-
-(infrastructure
-  (variable_declaration
-    (identifier)
-    (string
-      (string_content)
-      (interpolation
-        (string
-          (string_content))))))
-
-==============================================
-String literal with starting comment
-==============================================
-
-var a = '/*'
-
----
-
-(infrastructure
-  (variable_declaration
-    (identifier)
-    (string
-      (string_content))))
-
-==============================================
-Multiline string literal with starting comment
-==============================================
-
-var a = '''/*'''
-
----
-
-(infrastructure
-  (variable_declaration
-    (identifier)
-    (string
-      (string_content))))
-
-==============================================
-Mixed array
-==============================================
-
-var a = [
-    true
-    [
-      'inner'
-      false
-    ]
-  ]
-
----
-
-(infrastructure
-  (variable_declaration
-    (identifier)
-    (array
-      (boolean)
-      (array
-        (string
-          (string_content))
-        (boolean)))))
-
-==============================================
-Nested resource accessor
-==============================================
-
-resource myParent 'My.Rp/parentType@2020-01-01' = {
-  name: 'myParent'
-  location: 'West US'
-
-  // declares a nested resource inside 'myParent'
-  resource myChild 'childType' = {
-    name: 'myChild'
-    properties: {
-      displayName: 'Child Resource'
-    }
-  }
-
-  // 'myChild' can be referenced inside the body of 'myParent'
-  resource mySibling 'childType' = {
-    name: 'mySibling'
-    properties: {
-      displayName: 'Sibling of ${mychild.properties.displayName}'
-    }
-  }
-}
-
-// accessing 'myChild' here requires the resource access operator
-output displayName string = myParent::myChild.properties.displayName
-
----
-
-(infrastructure
-  (resource_declaration
-    (identifier)
-    (string
-      (string_content))
-    (object
-      (object_property
-        (identifier)
-        (string
-          (string_content)))
-      (object_property
-        (identifier)
-        (string
-          (string_content)))
-      (comment)
-      (object_property
-        (resource_declaration
-          (identifier)
-          (string
-            (string_content))
-          (object
-            (object_property
-              (identifier)
-              (string
-                (string_content)))
-            (object_property
-              (identifier)
-              (object
-                (object_property
-                  (identifier)
-                  (string
-                    (string_content))))))))
-      (comment)
-      (object_property
-        (resource_declaration
-          (identifier)
-          (string
-            (string_content))
-          (object
-            (object_property
-              (identifier)
-              (string
-                (string_content)))
-            (object_property
-              (identifier)
-              (object
-                (object_property
-                  (identifier)
-                  (string
-                    (string_content)
-                    (interpolation
-                      (member_expression
-                        (member_expression
-                          (identifier)
-                          (property_identifier))
-                        (property_identifier))))))))))))
-  (comment)
-  (output_declaration
-    (identifier)
-    (type
-      (primitive_type))
-    (member_expression
-      (member_expression
-        (resource_expression
-          (identifier)
-          (identifier))
-        (property_identifier))
       (property_identifier))))

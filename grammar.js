@@ -12,7 +12,6 @@
 /// <reference types="tree-sitter-cli/dsl" />
 // @ts-check
 
-
 const PREC = {
   CONDITIONAL: -2,
   ASSIGNMENT: -1,
@@ -30,21 +29,12 @@ const PREC = {
   CALL: 14,
 };
 
-const primitive_types = [
-  'array',
-  'bool',
-  'int',
-  'object',
-  'secureObject',
-  'secureString',
-  'string',
-];
-
+const primitive_types = ["array", "bool", "int", "object", "secureObject", "secureString", "string"];
 
 module.exports = grammar({
-  name: 'bicep',
+  name: "bicep",
 
-  conflicts: $ => [
+  conflicts: ($) => [
     [$.arguments, $.parenthesized_expression],
     [$.primary_expression, $.parameterized_type],
     [$.primary_expression, $._type_not_union],
@@ -53,512 +43,409 @@ module.exports = grammar({
     [$.type, $.union_type],
   ],
 
-  externals: $ => [
-    $._external_asterisk,
-    $._multiline_string_content,
-  ],
+  externals: ($) => [$._external_asterisk, $._multiline_string_content],
 
-  extras: $ => [
-    $.comment,
-    $.diagnostic_comment,
-    /\s/,
-  ],
+  extras: ($) => [$.comment, $.diagnostic_comment, /\s/],
 
-  inline: $ => [
-    $.keyword_identifier,
-  ],
+  inline: ($) => [$.keyword_identifier],
 
-  precedences: $ => [
+  precedences: ($) => [
     [$.union_type, $.primary_expression],
     [$.union_type, $._literal],
   ],
 
-  supertypes: $ => [
-    $.statement,
-    $.declaration,
-    $.expression,
-    $.primary_expression,
-  ],
+  supertypes: ($) => [$.statement, $.declaration, $.expression, $.primary_expression],
 
-  word: $ => $.identifier,
+  word: ($) => $.identifier,
 
   rules: {
-    infrastructure: $ => repeat($.statement),
+    infrastructure: ($) => repeat($.statement),
 
-    statement: $ => choice(
-      $.decorators,
-      $.declaration,
-      $.extension_statement,
-      $.extension_with_statement,
-      $.import_statement,
-      $.import_with_statement,
-      $.import_functionality,
-      $.using_statement,
-      $.target_scope_assignment,
-    ),
-
-    declaration: $ => choice(
-      $.module_declaration,
-      $.metadata_declaration,
-      $.output_declaration,
-      $.parameter_declaration,
-      $.resource_declaration,
-      $.type_declaration,
-      $.variable_declaration,
-      $.user_defined_function,
-      $.test_block,
-      $.assert_statement,
-    ),
-
-    module_declaration: $ => seq(
-      'module',
-      $.identifier,
-      $.string,
-      '=',
-      choice($.if_statement, $.object, $.for_statement),
-    ),
-
-    extension_statement: $ => seq(
-      'extension',
-      field('name', $.identifier),
-      optional(seq('as', field('alias', $.identifier))),
-    ),
-
-    extension_with_statement: $ => seq(
-      'extension',
-      field('name', $.identifier),
-      'with',
-      field('properties', $.object),
-      optional(seq('as', field('alias', $.identifier))),
-    ),
-
-    import_statement: $ => seq(
-      'import',
-      $.string,
-      optional(seq('as', $.identifier)),
-    ),
-
-    import_with_statement: $ => seq(
-      'import',
-      $.string,
-      'with',
-      $.expression,
-      optional(seq('as', $.identifier)),
-    ),
-
-    import_functionality: $ => seq(
-      'import',
+    statement: ($) =>
       choice(
-        seq('{', commaSep1(choice(seq($.identifier, 'as', $.identifier), $.identifier)), '}'),
-        seq('*', 'as', $.identifier),
+        $.decorators,
+        $.declaration,
+        $.extension_statement,
+        $.extension_with_statement,
+        $.import_statement,
+        $.import_with_statement,
+        $.import_functionality,
+        $.using_statement,
+        $.target_scope_assignment,
       ),
-      'from',
-      $.string,
-    ),
 
-    using_statement: $ => seq('using', $.string),
-
-    target_scope_assignment: $ => seq('targetScope', '=', $.string),
-
-    metadata_declaration: $ => seq(
-      'metadata',
-      $.identifier,
-      '=',
-      $.expression,
-    ),
-
-    output_declaration: $ => seq(
-      'output',
-      $.identifier,
-      $.type,
-      '=',
-      $.expression,
-    ),
-
-    parameter_declaration: $ => seq(
-      'param',
-      $.identifier,
-      $.type,
-      optional(seq('=', $.expression)),
-    ),
-
-    resource_declaration: $ => seq(
-      'resource',
-      $.identifier,
-      $.string,
-      optional('existing'),
-      '=',
-      choice($.if_statement, $.object, $.for_statement),
-    ),
-
-    type_declaration: $ => seq(
-      'type',
-      $.identifier,
-      '=',
+    declaration: ($) =>
       choice(
-        $.expression,
-        $.array_type,
-        $.parameterized_type,
-        $.union_type,
-        $.nullable_type,
+        $.module_declaration,
+        $.metadata_declaration,
+        $.output_declaration,
+        $.parameter_declaration,
+        $.resource_declaration,
+        $.type_declaration,
+        $.variable_declaration,
+        $.user_defined_function,
+        $.test_block,
+        $.assert_statement,
       ),
-    ),
 
-    variable_declaration: $ => seq(
-      'var',
-      $.identifier,
-      '=',
-      $.expression,
-      optional('!'),
-    ),
+    module_declaration: ($) =>
+      seq("module", $.identifier, $.string, "=", choice($.if_statement, $.object, $.for_statement)),
 
-    user_defined_function: $ => seq(
-      'func',
-      field('name', $.identifier),
-      $.parameters,
-      field('returns', $.type),
-      '=>',
-      $.expression,
-    ),
-
-    test_block: $ => seq(
-      'test',
-      $.identifier,
-      $.string,
-      '=',
-      $.object,
-    ),
-
-    assert_statement: $ => seq(
-      'assert',
-      field('name', $.identifier),
-      '=',
-      $.expression,
-    ),
-
-    parameters: $ => seq('(', commaSep($.parameter), ')'),
-
-    parameter: $ => seq($.identifier, $.type),
-
-    expression: $ => choice(
-      $.primary_expression,
-      $.assignment_expression,
-      $.unary_expression,
-      $.binary_expression,
-      $.ternary_expression,
-      $.lambda_expression,
-    ),
-
-    primary_expression: $ => prec(2, choice(
-      $.subscript_expression,
-      $.member_expression,
-      $.resource_expression,
-      $.identifier,
-      $.keyword_identifier,
-      $._literal,
-      $.string,
-      $.object,
-      $.for_statement,
-      $.array,
-      $.parenthesized_expression,
-      $.call_expression,
-    )),
-
-    call_expression: $ => prec.right(PREC.CALL, seq(
-      field('function', $.expression),
-      field('arguments', $.arguments),
-      optional(alias('!', $.nullable_return_type)),
-    )),
-
-    lambda_expression: $ => prec.right(seq($.expression, '=>', $.expression)),
-
-    arguments: $ => seq('(', commaSep($.expression), ')'),
-    parenthesized_expression: $ => seq('(', commaSep($.expression), ')'),
-
-    decorator: $ => prec(1, seq('@', $.call_expression)),
-    decorators: $ => prec.right(repeat1($.decorator)),
-
-    array: $ => seq(
-      '[',
-      optionalCommaSep(seq(
-        optional($.decorators),
-        $.expression,
-      )),
-      ']',
-    ),
-    object: $ => seq(
-      '{',
-      optionalCommaSep(seq(
-        optional($.decorators),
-        $.object_property,
-      )),
-      '}',
-    ),
-    object_property: $ => choice(
+    extension_statement: ($) =>
       seq(
+        "extension",
+        field("name", choice($.identifier, $.string)),
+        optional(seq("as", field("alias", $.identifier))),
+      ),
+
+    extension_with_statement: ($) =>
+      seq(
+        "extension",
+        field("name", choice($.identifier, $.string)),
+        "with",
+        field("properties", $.object),
+        optional(seq("as", field("alias", $.identifier))),
+      ),
+
+    import_statement: ($) => seq(choice("import", "provider"), $.string, optional(seq("as", $.identifier))),
+
+    import_with_statement: ($) =>
+      seq(choice("import", "provider"), $.string, "with", $.expression, optional(seq("as", $.identifier))),
+
+    import_functionality: ($) =>
+      seq(
+        "import",
         choice(
+          seq("{", commaSep1(choice(seq($.identifier, "as", $.identifier), $.identifier)), "}"),
+          seq("*", "as", $.identifier),
+        ),
+        "from",
+        $.string,
+      ),
+
+    using_statement: ($) => seq("using", $.string),
+
+    target_scope_assignment: ($) => seq("targetScope", "=", $.string),
+
+    metadata_declaration: ($) => seq("metadata", $.identifier, "=", $.expression),
+
+    output_declaration: ($) => seq("output", $.identifier, $.type, "=", $.expression),
+
+    parameter_declaration: ($) => seq("param", $.identifier, $.type, optional(seq("=", $.expression))),
+
+    resource_declaration: ($) =>
+      seq(
+        "resource",
+        $.identifier,
+        $.string,
+        optional("existing"),
+        "=",
+        choice($.if_statement, $.object, $.for_statement),
+      ),
+
+    type_declaration: ($) =>
+      seq(
+        "type",
+        $.identifier,
+        "=",
+        choice($.expression, $.array_type, $.parameterized_type, $.union_type, $.nullable_type),
+      ),
+
+    variable_declaration: ($) => seq("var", $.identifier, "=", $.expression, optional("!")),
+
+    user_defined_function: ($) =>
+      seq("func", field("name", $.identifier), $.parameters, field("returns", $.type), "=>", $.expression),
+
+    test_block: ($) => seq("test", $.identifier, $.string, "=", $.object),
+
+    assert_statement: ($) => seq("assert", field("name", $.identifier), "=", $.expression),
+
+    parameters: ($) => seq("(", commaSep($.parameter), ")"),
+
+    parameter: ($) => seq($.identifier, $.type),
+
+    expression: ($) =>
+      choice(
+        $.primary_expression,
+        $.assignment_expression,
+        $.unary_expression,
+        $.binary_expression,
+        $.ternary_expression,
+        $.lambda_expression,
+      ),
+
+    primary_expression: ($) =>
+      prec(
+        2,
+        choice(
+          $.subscript_expression,
+          $.member_expression,
+          $.resource_expression,
           $.identifier,
           $.keyword_identifier,
-          $.compatible_identifier,
+          $._literal,
           $.string,
-          alias($._external_asterisk, '*'),
-        ),
-        ':',
-        choice(
-          $.expression,
-          $.primitive_type,
-          $.array_type,
-          $.nullable_type,
-          $.parameterized_type,
-          $.union_type,
+          $.object,
+          $.for_statement,
+          $.array,
+          $.parenthesized_expression,
+          $.call_expression,
         ),
       ),
-      $.resource_declaration,
-    ),
 
-    if_statement: $ => seq('if', $.parenthesized_expression, $.object),
+    call_expression: ($) =>
+      prec.right(
+        PREC.CALL,
+        seq(
+          field("function", $.expression),
+          field("arguments", $.arguments),
+          optional(alias("!", $.nullable_return_type)),
+        ),
+      ),
 
-    _lhs_expression: $ => prec(-1, choice(
-      $.member_expression,
-      $.subscript_expression,
-      $.resource_expression,
-      $.identifier,
-    )),
+    lambda_expression: ($) => prec.right(seq($.expression, "=>", $.expression)),
 
-    assignment_expression: $ => prec.right(PREC.ASSIGNMENT, seq(
-      field('left', choice($.parenthesized_expression, $._lhs_expression)),
-      '=',
-      field('right', $.expression),
-    )),
+    arguments: ($) => seq("(", commaSep($.expression), ")"),
+    parenthesized_expression: ($) => seq("(", commaSep($.expression), ")"),
 
-    for_statement: $ => seq(
-      '[',
-      'for',
-      optional(choice(
-        $.for_loop_parameters,
-        field('initializer', $.identifier),
-      )),
-      'in',
-      $.expression,
-      ':',
-      field('body', choice($.expression, $.if_statement)), ']',
-    ),
+    decorator: ($) => prec(1, seq("@", $.call_expression)),
+    decorators: ($) => prec.right(repeat1($.decorator)),
 
-    for_loop_parameters: $ => seq(
-      '(',
-      alias($.identifier, $.loop_variable),
-      ',',
-      alias($.identifier, $.loop_enumerator),
-      ')',
-    ),
+    array: ($) => seq("[", optionalCommaSep(seq(optional($.decorators), $.expression)), "]"),
+    object: ($) => seq("{", optionalCommaSep(seq(optional($.decorators), $.object_property)), "}"),
+    object_property: ($) =>
+      choice(
+        seq(
+          choice(
+            $.identifier,
+            $.keyword_identifier,
+            $.compatible_identifier,
+            $.string,
+            alias($._external_asterisk, "*"),
+          ),
+          ":",
+          choice($.expression, $.primitive_type, $.array_type, $.nullable_type, $.parameterized_type, $.union_type),
+        ),
+        $.resource_declaration,
+      ),
 
-    member_expression: $ => prec(PREC.SUBSCRIPT, seq(
-      field('object', choice($.expression, $.primary_expression, $.parameterized_type)),
-      optional('!'),
-      choice('.', '.?'),
-      field('property', alias($.identifier, $.property_identifier)),
-    )),
+    if_statement: ($) => seq("if", $.parenthesized_expression, $.object),
 
-    subscript_expression: $ => prec.right(PREC.SUBSCRIPT, seq(
-      field('object', choice($.expression, $.primary_expression)),
-      '[',
-      optional('?'),
-      field('index', $.expression),
-      ']',
-    )),
+    _lhs_expression: ($) =>
+      prec(-1, choice($.member_expression, $.subscript_expression, $.resource_expression, $.identifier)),
 
-    resource_expression: $ => prec.right(PREC.SUBSCRIPT, seq(
-      field('object', choice($.expression, $.primary_expression)),
-      '::',
-      field('resource', $.identifier),
-    )),
+    assignment_expression: ($) =>
+      prec.right(
+        PREC.ASSIGNMENT,
+        seq(field("left", choice($.parenthesized_expression, $._lhs_expression)), "=", field("right", $.expression)),
+      ),
 
-    ternary_expression: $ => prec.right(PREC.TERNARY, seq(
-      field('condition', $.expression),
-      '?',
-      field('consequence', $.expression),
-      ':',
-      field('alternative', $.expression),
-    )),
+    for_statement: ($) =>
+      seq(
+        "[",
+        "for",
+        optional(choice($.for_loop_parameters, field("initializer", $.identifier))),
+        "in",
+        $.expression,
+        ":",
+        field("body", choice($.expression, $.if_statement)),
+        "]",
+      ),
 
-    binary_expression: $ => {
+    for_loop_parameters: ($) =>
+      seq("(", alias($.identifier, $.loop_variable), ",", alias($.identifier, $.loop_enumerator), ")"),
+
+    member_expression: ($) =>
+      prec(
+        PREC.SUBSCRIPT,
+        seq(
+          field("object", choice($.expression, $.primary_expression, $.parameterized_type)),
+          optional("!"),
+          choice(".", ".?"),
+          field("property", alias($.identifier, $.property_identifier)),
+        ),
+      ),
+
+    subscript_expression: ($) =>
+      prec.right(
+        PREC.SUBSCRIPT,
+        seq(
+          field("object", choice($.expression, $.primary_expression)),
+          "[",
+          optional("?"),
+          field("index", $.expression),
+          "]",
+        ),
+      ),
+
+    resource_expression: ($) =>
+      prec.right(
+        PREC.SUBSCRIPT,
+        seq(field("object", choice($.expression, $.primary_expression)), "::", field("resource", $.identifier)),
+      ),
+
+    ternary_expression: ($) =>
+      prec.right(
+        PREC.TERNARY,
+        seq(
+          field("condition", $.expression),
+          "?",
+          field("consequence", $.expression),
+          ":",
+          field("alternative", $.expression),
+        ),
+      ),
+
+    binary_expression: ($) => {
       const table = [
-        ['+', PREC.ADD],
-        ['-', PREC.ADD],
-        ['*', PREC.MULTIPLY],
-        ['/', PREC.MULTIPLY],
-        ['%', PREC.MULTIPLY],
-        ['||', PREC.LOGICAL_OR],
-        ['&&', PREC.LOGICAL_AND],
-        ['|', PREC.INCLUSIVE_OR],
-        ['==', PREC.EQUAL],
-        ['!=', PREC.EQUAL],
-        ['=~', PREC.EQUAL],
-        ['!~', PREC.EQUAL],
-        ['>', PREC.RELATIONAL],
-        ['>=', PREC.RELATIONAL],
-        ['<=', PREC.RELATIONAL],
-        ['<', PREC.RELATIONAL],
-        ['??', PREC.TERNARY],
+        ["+", PREC.ADD],
+        ["-", PREC.ADD],
+        ["*", PREC.MULTIPLY],
+        ["/", PREC.MULTIPLY],
+        ["%", PREC.MULTIPLY],
+        ["||", PREC.LOGICAL_OR],
+        ["&&", PREC.LOGICAL_AND],
+        ["|", PREC.INCLUSIVE_OR],
+        ["==", PREC.EQUAL],
+        ["!=", PREC.EQUAL],
+        ["=~", PREC.EQUAL],
+        ["!~", PREC.EQUAL],
+        [">", PREC.RELATIONAL],
+        [">=", PREC.RELATIONAL],
+        ["<=", PREC.RELATIONAL],
+        ["<", PREC.RELATIONAL],
+        ["??", PREC.TERNARY],
       ];
 
-      return choice(...table.map(([operator, precedence]) => {
-        return prec.left(precedence, seq(
-          field('left', $.expression),
-          // @ts-ignore
-          field('operator', operator),
-          field('right', $.expression),
-        ));
-      }));
+      return choice(
+        ...table.map(([operator, precedence]) => {
+          return prec.left(
+            precedence,
+            seq(
+              field("left", $.expression),
+              // @ts-ignore
+              field("operator", operator),
+              field("right", $.expression),
+            ),
+          );
+        }),
+      );
     },
 
-    unary_expression: $ => prec.left(PREC.UNARY, seq(
-      field('operator', choice('!', '-')),
-      field('argument', $.expression),
-    )),
+    unary_expression: ($) =>
+      prec.left(PREC.UNARY, seq(field("operator", choice("!", "-")), field("argument", $.expression))),
 
-    _literal: $ => choice($.number, $.boolean, $.null),
+    _literal: ($) => choice($.number, $.boolean, $.null),
 
-    number: _ => /-?[0-9]+/,
+    number: (_) => /-?[0-9]+/,
 
-    boolean: _ => choice('true', 'false'),
+    boolean: (_) => choice("true", "false"),
 
-    null: _ => 'null',
+    null: (_) => "null",
 
-    string: $ => choice($._string_literal, $._multiline_string_literal),
+    string: ($) => choice($._string_literal, $._multiline_string_literal),
 
-    _string_literal: $ => seq(
-      '\'',
-      repeat(choice(
-        $.interpolation,
-        // workaround to interpolation and string_content conflicts without needing an external scanner
-        alias('$', $.string_content),
-        // workaround to conflict with diagnostic comments
-        alias('#', $.string_content),
-        $.string_content,
-        $._escape_sequence,
-      )),
-      '\'',
-    ),
-    string_content: _ => token(prec(-1, /[^'$\\]+/)),
-
-    _multiline_string_literal: $ => seq(
-      '\'\'\'',
-      alias($.multiline_string_content, $.string_content),
-      '\'\'\'',
-    ),
-
-    multiline_string_content: $ => repeat1($._multiline_string_content),
-
-    _escape_sequence: $ =>
-      choice(
-        prec(2, token.immediate(seq('\\', /[^abfnrtvxu'\"\\\?]/))),
-        prec(1, $.escape_sequence),
-      ),
-    escape_sequence: _ => token.immediate(seq(
-      '\\',
-      choice(
-        /[^xu0-7]/,
-        /[0-7]{1,3}/,
-        /x[0-9a-fA-F]{2}/,
-        /u[0-9a-fA-F]{4}/,
-        /u\{[0-9a-fA-F]+\}/,
-      ))),
-
-    interpolation: $ => prec(1, seq('${', $.expression, '}')),
-
-    identifier: _ => token(/[a-zA-Z_*][a-zA-Z0-9_]*/), // TODO: support unicode, namespaces
-    keyword_identifier: $ => prec(-3, alias(
-      choice(
-        'module',
-        'import',
-        'extension',
-        'metadata',
-        'output',
-        'param',
-        'resource',
-        'existing',
-        'type',
-        'var',
-        ...primitive_types,
-      ),
-      $.identifier,
-    )),
-    compatible_identifier: $ => prec(1, seq(choice($.identifier, $.keyword_identifier), '?')),
-
-    type: $ => choice(
-      $.union_type,
-      $._type_not_union,
-    ),
-
-    _type_not_union: $ => prec(2, choice(
-      $.identifier,
-      $.string,
-      $.number,
-      $.boolean,
-      $.null,
-      $.array_type,
-      $.object,
-      $.primitive_type,
-      $.member_expression,
-      $.parameterized_type,
-      $.nullable_type,
-      $.negated_type,
-      $.parenthesized_type,
-    )),
-
-    primitive_type: _ => choice(...primitive_types),
-    array_type: $ => seq($.type, '[', ']'),
-    nullable_type: $ => seq(
-      choice(
-        $.expression,
-        $.primitive_type,
-        $.array_type,
-        $.parenthesized_type,
-      ),
-      choice('!', prec(-1, '?')),
-    ),
-
-    negated_type: $ => prec.right(seq('!', $.type)),
-
-    union_type: $ => prec.right(seq(
-      optional(choice(
-        prec(2, $._type_not_union),
-        $.expression,
-      )),
-      repeat1(prec.right(1, seq(
-        '|',
-        choice(
-          prec(2, $._type_not_union),
-          $.expression,
-        ),
-      ))),
-    )),
-
-    parenthesized_type: $ => seq('(', $.type, ')'),
-
-    parameterized_type: $ => prec(2, seq(
-      optional(seq($.identifier, '.')),
-      'resource',
-      $.type_arguments,
-    )),
-
-    type_arguments: $ => seq(
-      '<',
-      commaSep1($.string),
-      '>',
-    ),
-
-    // http://stackoverflow.com/questions/13014947/regex-to-match-a-c-style-multiline-comment/36328890#36328890
-    comment: _ => token(choice(
-      seq('//', /(\\(.|\r?\n)|[^\\\n])*/),
+    _string_literal: ($) =>
       seq(
-        '/*',
-        /[^*]*\*+([^/*][^*]*\*+)*/,
-        '/',
+        "'",
+        repeat(
+          choice(
+            $.interpolation,
+            // workaround to interpolation and string_content conflicts without needing an external scanner
+            alias("$", $.string_content),
+            // workaround to conflict with diagnostic comments
+            alias("#", $.string_content),
+            $.string_content,
+            $._escape_sequence,
+          ),
+        ),
+        "'",
       ),
-    )),
-    diagnostic_comment: _ => token(prec(-1, seq('#', /.*/))),
+    string_content: (_) => token(prec(-1, /[^'$\\]+/)),
+
+    _multiline_string_literal: ($) => seq("'''", alias($.multiline_string_content, $.string_content), "'''"),
+
+    multiline_string_content: ($) => repeat1($._multiline_string_content),
+
+    _escape_sequence: ($) =>
+      choice(prec(2, token.immediate(seq("\\", /[^abfnrtvxu'\"\\\?]/))), prec(1, $.escape_sequence)),
+    escape_sequence: (_) =>
+      token.immediate(
+        seq("\\", choice(/[^xu0-7]/, /[0-7]{1,3}/, /x[0-9a-fA-F]{2}/, /u[0-9a-fA-F]{4}/, /u\{[0-9a-fA-F]+\}/)),
+      ),
+
+    interpolation: ($) => prec(1, seq("${", $.expression, "}")),
+
+    identifier: (_) => token(/[a-zA-Z_*][a-zA-Z0-9_]*/), // TODO: support unicode, namespaces
+    keyword_identifier: ($) =>
+      prec(
+        -3,
+        alias(
+          choice(
+            "module",
+            "import",
+            "extension",
+            "provider",
+            "metadata",
+            "output",
+            "param",
+            "resource",
+            "existing",
+            "type",
+            "var",
+            ...primitive_types,
+          ),
+          $.identifier,
+        ),
+      ),
+    compatible_identifier: ($) => prec(1, seq(choice($.identifier, $.keyword_identifier), "?")),
+
+    type: ($) => choice($.union_type, $._type_not_union),
+
+    _type_not_union: ($) =>
+      prec(
+        2,
+        choice(
+          $.identifier,
+          $.string,
+          $.number,
+          $.boolean,
+          $.null,
+          $.array_type,
+          $.object,
+          $.primitive_type,
+          $.member_expression,
+          $.parameterized_type,
+          $.nullable_type,
+          $.negated_type,
+          $.parenthesized_type,
+        ),
+      ),
+
+    primitive_type: (_) => choice(...primitive_types),
+    array_type: ($) => seq($.type, "[", "]"),
+    nullable_type: ($) =>
+      seq(choice($.expression, $.primitive_type, $.array_type, $.parenthesized_type), choice("!", prec(-1, "?"))),
+
+    negated_type: ($) => prec.right(seq("!", $.type)),
+
+    union_type: ($) =>
+      prec.right(
+        seq(
+          optional(choice(prec(2, $._type_not_union), $.expression)),
+          repeat1(prec.right(1, seq("|", choice(prec(2, $._type_not_union), $.expression)))),
+        ),
+      ),
+
+    parenthesized_type: ($) => seq("(", $.type, ")"),
+
+    parameterized_type: ($) => prec(2, seq(optional(seq($.identifier, ".")), "resource", $.type_arguments)),
+
+    type_arguments: ($) => seq("<", commaSep1($.string), ">"),
+
+    // A block comment ends at the first `*/`; block comments do not nest.
+    comment: (_) => token(choice(seq("//", /[^\r\n]*/), seq("/*", repeat(choice(/[^*]/, /\*+[^*/]/)), /\*+\//))),
+    diagnostic_comment: (_) => token(prec(-1, seq("#", /.*/))),
   },
 });
 
@@ -583,7 +470,7 @@ function commaSep(rule) {
  *
  */
 function commaSep1(rule) {
-  return seq(rule, repeat(seq(',', rule)));
+  return seq(rule, repeat(seq(",", rule)));
 }
 
 /**
@@ -595,7 +482,7 @@ function commaSep1(rule) {
  *
  */
 function optionalCommaSep1(rule) {
-  return seq(rule, repeat(seq(optional(','), rule)), optional(','));
+  return seq(rule, repeat(seq(optional(","), rule)), optional(","));
 }
 
 /**
