@@ -219,7 +219,8 @@ module.exports = grammar({
       ),
 
     // `!` only counts when it touches its operand, so a `!x` on the next line stays a negation.
-    non_null_expression: ($) => prec(PREC.POSTFIX, seq($.expression, token.immediate("!"))),
+    non_null_expression: ($) =>
+      prec(PREC.POSTFIX, seq(choice($.expression, $.parenthesized_type), token.immediate("!"))),
 
     spread_element: ($) => seq("...", $.expression),
 
@@ -229,7 +230,8 @@ module.exports = grammar({
     lambda_expression: ($) => prec.right(seq($.expression, "=>", $.expression)),
 
     arguments: ($) => seq("(", optional(seq(commaSep1($.expression), optional(","))), ")"),
-    parenthesized_expression: ($) => seq("(", commaSep($.expression), ")"),
+    // Outranks `parenthesized_type`, so that `(a)!` is a value.
+    parenthesized_expression: ($) => prec.dynamic(1, seq("(", commaSep($.expression), ")")),
 
     decorator: ($) => prec(1, seq("@", $.call_expression)),
     decorators: ($) => prec.right(repeat1($.decorator)),
@@ -481,17 +483,22 @@ module.exports = grammar({
     _index_open: (_) => token.immediate("["),
     nullable_type: ($) =>
       seq(
-        choice($.expression, $.primitive_type, $.array_type, $.parenthesized_type),
+        // Before `?` a parenthesized name is a type, not a value.
+        choice($.expression, $.primitive_type, $.array_type, prec.dynamic(2, $.parenthesized_type)),
         prec(-1, choice("?", alias($._nullable_line_end, "?"))),
       ),
 
     negated_type: ($) => prec.right(seq("!", $.type)),
 
+    // Bicep has no bitwise or: where both readings parse, `|` is a union.
     union_type: ($) =>
-      prec.right(
-        seq(
-          optional(choice(prec(2, $._type_not_union), $.expression)),
-          repeat1(prec.right(1, seq("|", choice(prec(2, $._type_not_union), $.expression)))),
+      prec.dynamic(
+        2,
+        prec.right(
+          seq(
+            optional(choice(prec(2, $._type_not_union), $.expression)),
+            repeat1(prec.right(1, seq("|", choice(prec(2, $._type_not_union), $.expression)))),
+          ),
         ),
       ),
 

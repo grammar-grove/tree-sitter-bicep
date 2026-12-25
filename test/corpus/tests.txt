@@ -1025,3 +1025,47 @@ var c = ''''''
   (variable_declaration
     (identifier)
     (string)))
+
+================================================================================
+Parenthesized union before a suffix
+================================================================================
+
+type a = (x | y)?
+type b = (x | y)!
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (type_declaration
+    (identifier)
+    (nullable_type
+      (parenthesized_type
+        (type
+          (union_type
+            (identifier)
+            (identifier))))))
+  (type_declaration
+    (identifier)
+    (non_null_expression
+      (parenthesized_type
+        (type
+          (union_type
+            (identifier)
+            (identifier)))))))
+
+================================================================================
+Parenthesized value in an object property
+================================================================================
+
+var a = { b: (c) }
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (object
+      (object_property
+        (identifier)
+        (parenthesized_expression
+          (identifier))))))
