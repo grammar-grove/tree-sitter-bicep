@@ -3338,11 +3338,15 @@
                       "type": "CHOICE",
                       "members": [
                         {
-                          "type": "PREC",
-                          "value": 2,
+                          "type": "PREC_DYNAMIC",
+                          "value": 1,
                           "content": {
-                            "type": "SYMBOL",
-                            "name": "_type_not_union"
+                            "type": "PREC",
+                            "value": 2,
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_type_not_union"
+                            }
                           }
                         },
                         {

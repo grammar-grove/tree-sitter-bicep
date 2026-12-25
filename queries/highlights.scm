@@ -161,6 +161,8 @@
   "output"
   "param"
   "resource"
+  "resourceInput"
+  "resourceOutput"
   "extension"
   "extensionConfig"
   "existing"
@@ -198,6 +200,7 @@
   "??"
   "="
   "!"
+  "^"
   ".?"
 ] @operator
 

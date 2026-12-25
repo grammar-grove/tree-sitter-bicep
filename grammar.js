@@ -497,7 +497,8 @@ module.exports = grammar({
         prec.right(
           seq(
             optional(choice(prec(2, $._type_not_union), $.expression)),
-            repeat1(prec.right(1, seq("|", choice(prec(2, $._type_not_union), $.expression)))),
+            // After a `|`, a parenthesized name is a type, not a value.
+            repeat1(prec.right(1, seq("|", choice(prec.dynamic(1, prec(2, $._type_not_union)), $.expression)))),
           ),
         ),
       ),

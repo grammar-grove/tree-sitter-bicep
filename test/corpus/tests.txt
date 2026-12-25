@@ -1069,3 +1069,31 @@ var a = { b: (c) }
         (identifier)
         (parenthesized_expression
           (identifier))))))
+
+================================================================================
+Parenthesized type after a union bar
+================================================================================
+
+type a = x | (y)
+type b = x | ({ c: int })
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (type_declaration
+    (identifier)
+    (union_type
+      (identifier)
+      (parenthesized_type
+        (type
+          (identifier)))))
+  (type_declaration
+    (identifier)
+    (union_type
+      (identifier)
+      (parenthesized_type
+        (type
+          (object
+            (object_property
+              (identifier)
+              (primitive_type))))))))
