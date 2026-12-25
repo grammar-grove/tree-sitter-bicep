@@ -22,6 +22,9 @@
 (extension_statement
   name: (identifier) @module)
 
+(extension_config_statement
+  name: (identifier) @module)
+
 (extension_statement
   alias: (identifier) @module)
 
@@ -159,11 +162,14 @@
   "param"
   "resource"
   "extension"
+  "extensionConfig"
   "existing"
   "targetScope"
   "type"
   "var"
   "using"
+  "extends"
+  "none"
   "test"
 ] @keyword
 
@@ -218,7 +224,8 @@
 (compatible_identifier
   "?" @punctuation.special)
 
-(nullable_return_type) @punctuation.special
+(non_null_expression
+  "!" @punctuation.special)
 
 [
   "{"
@@ -240,6 +247,7 @@
   ":"
   "::"
   "=>"
+  "..."
 ] @punctuation.delimiter
 
 ; Interpolation

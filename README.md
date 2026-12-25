@@ -11,6 +11,14 @@ Forked from [tree-sitter-grammars/tree-sitter-bicep](https://github.com/tree-sit
 its history. Upstream changes are merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records
 the last synced commit.
 
+## Limitations
+
+Newlines are not tokens, so two spellings are decided by spacing instead:
+
+- `!` (non-null) and `[` (index) must touch their operand. `a [0]` is read as two expressions.
+- A `?` that touches its operand and ends the line marks a nullable type, so a ternary cannot be written as
+  `condition?` followed by a newline.
+
 ## Use
 
 This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which
@@ -34,4 +42,5 @@ pins commits by SHA.
 
 ## License
 
-[MIT](LICENSE), with the upstream authors' copyright retained. `queries/tags.scm` and its test come from\ntree-sitter-language-pack and keep its copyright line.
+[MIT](LICENSE), with the upstream authors' copyright retained. `queries/tags.scm` and its test come from
+tree-sitter-language-pack and keep its copyright line.

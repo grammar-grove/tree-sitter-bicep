@@ -15,7 +15,6 @@
 const PREC = {
   CONDITIONAL: -2,
   ASSIGNMENT: -1,
-  SUBSCRIPT: -1,
   TERNARY: 0,
   LOGICAL_OR: 1,
   LOGICAL_AND: 2,
@@ -26,7 +25,8 @@ const PREC = {
   ADD: 10,
   MULTIPLY: 11,
   UNARY: 13,
-  CALL: 14,
+  // Calls, member access, indexing and `!` bind tighter than any prefix or infix operator.
+  POSTFIX: 15,
 };
 
 const primitive_types = ["array", "bool", "int", "object", "secureObject", "secureString", "string"];
@@ -43,7 +43,16 @@ module.exports = grammar({
     [$.type, $.union_type],
   ],
 
-  externals: ($) => [$._external_asterisk, $._multiline_string_content],
+  externals: ($) => [
+    $._external_asterisk,
+    $._multiline_string_content,
+    $._nullable_line_end,
+    $._interpolated_string_start,
+    $._interpolated_string_content,
+    $._interpolated_interpolation_start,
+    $._interpolated_string_end,
+    $._error_sentinel,
+  ],
 
   extras: ($) => [$.comment, $.diagnostic_comment, /\s/],
 
@@ -67,10 +76,12 @@ module.exports = grammar({
         $.declaration,
         $.extension_statement,
         $.extension_with_statement,
+        $.extension_config_statement,
         $.import_statement,
         $.import_with_statement,
         $.import_functionality,
         $.using_statement,
+        $.extends_statement,
         $.target_scope_assignment,
       ),
 
@@ -107,6 +118,10 @@ module.exports = grammar({
         optional(seq("as", field("alias", $.identifier))),
       ),
 
+    // A `.bicepparam` file configures the extensions of the file it names.
+    extension_config_statement: ($) =>
+      seq("extensionConfig", field("name", $.identifier), "with", field("properties", $.object)),
+
     import_statement: ($) => seq(choice("import", "provider"), $.string, optional(seq("as", $.identifier))),
 
     import_with_statement: ($) =>
@@ -116,14 +131,21 @@ module.exports = grammar({
       seq(
         "import",
         choice(
-          seq("{", commaSep1(choice(seq($.identifier, "as", $.identifier), $.identifier)), "}"),
+          // Names are separated by commas or newlines.
+          seq(
+            "{",
+            optionalCommaSep1(choice(seq(choice($.identifier, $.string), "as", $.identifier), $.identifier)),
+            "}",
+          ),
           seq("*", "as", $.identifier),
         ),
         "from",
         $.string,
       ),
 
-    using_statement: ($) => seq("using", $.string),
+    using_statement: ($) => seq("using", choice($.string, "none"), optional(seq("with", $.object))),
+
+    extends_statement: ($) => seq("extends", $.string),
 
     target_scope_assignment: ($) => seq("targetScope", "=", $.string),
 
@@ -131,7 +153,9 @@ module.exports = grammar({
 
     output_declaration: ($) => seq("output", $.identifier, $.type, "=", $.expression),
 
-    parameter_declaration: ($) => seq("param", $.identifier, $.type, optional(seq("=", $.expression))),
+    parameter_declaration: ($) =>
+      // A `.bicepparam` file assigns parameters without repeating their types.
+      prec.right(seq("param", $.identifier, optional($.type), optional(seq("=", $.expression)))),
 
     resource_declaration: ($) =>
       seq(
@@ -151,7 +175,7 @@ module.exports = grammar({
         choice($.expression, $.array_type, $.parameterized_type, $.union_type, $.nullable_type),
       ),
 
-    variable_declaration: ($) => seq("var", $.identifier, "=", $.expression, optional("!")),
+    variable_declaration: ($) => seq("var", $.identifier, optional($.type), "=", $.expression),
 
     user_defined_function: ($) =>
       seq("func", field("name", $.identifier), $.parameters, field("returns", $.type), "=>", $.expression),
@@ -160,7 +184,7 @@ module.exports = grammar({
 
     assert_statement: ($) => seq("assert", field("name", $.identifier), "=", $.expression),
 
-    parameters: ($) => seq("(", commaSep($.parameter), ")"),
+    parameters: ($) => seq("(", optional(seq(commaSep1($.parameter), optional(","))), ")"),
 
     parameter: ($) => seq($.identifier, $.type),
 
@@ -190,29 +214,29 @@ module.exports = grammar({
           $.array,
           $.parenthesized_expression,
           $.call_expression,
+          $.non_null_expression,
         ),
       ),
 
+    // `!` only counts when it touches its operand, so a `!x` on the next line stays a negation.
+    non_null_expression: ($) => prec(PREC.POSTFIX, seq($.expression, token.immediate("!"))),
+
+    spread_element: ($) => seq("...", $.expression),
+
     call_expression: ($) =>
-      prec.right(
-        PREC.CALL,
-        seq(
-          field("function", $.expression),
-          field("arguments", $.arguments),
-          optional(alias("!", $.nullable_return_type)),
-        ),
-      ),
+      prec.right(PREC.POSTFIX, seq(field("function", $.expression), field("arguments", $.arguments))),
 
     lambda_expression: ($) => prec.right(seq($.expression, "=>", $.expression)),
 
-    arguments: ($) => seq("(", commaSep($.expression), ")"),
+    arguments: ($) => seq("(", optional(seq(commaSep1($.expression), optional(","))), ")"),
     parenthesized_expression: ($) => seq("(", commaSep($.expression), ")"),
 
     decorator: ($) => prec(1, seq("@", $.call_expression)),
     decorators: ($) => prec.right(repeat1($.decorator)),
 
-    array: ($) => seq("[", optionalCommaSep(seq(optional($.decorators), $.expression)), "]"),
-    object: ($) => seq("{", optionalCommaSep(seq(optional($.decorators), $.object_property)), "}"),
+    array: ($) => seq("[", optionalCommaSep(seq(optional($.decorators), choice($.expression, $.spread_element))), "]"),
+    object: ($) =>
+      seq("{", optionalCommaSep(seq(optional($.decorators), choice($.object_property, $.spread_element))), "}"),
     object_property: ($) =>
       choice(
         seq(
@@ -224,7 +248,15 @@ module.exports = grammar({
             alias($._external_asterisk, "*"),
           ),
           ":",
-          choice($.expression, $.primitive_type, $.array_type, $.nullable_type, $.parameterized_type, $.union_type),
+          choice(
+            $.expression,
+            $.primitive_type,
+            $.array_type,
+            $.nullable_type,
+            $.parameterized_type,
+            $.union_type,
+            $.parenthesized_type,
+          ),
         ),
         $.resource_declaration,
       ),
@@ -257,10 +289,9 @@ module.exports = grammar({
 
     member_expression: ($) =>
       prec(
-        PREC.SUBSCRIPT,
+        PREC.POSTFIX,
         seq(
           field("object", choice($.expression, $.primary_expression, $.parameterized_type)),
-          optional("!"),
           choice(".", ".?"),
           field("property", alias($.identifier, $.property_identifier)),
         ),
@@ -268,11 +299,14 @@ module.exports = grammar({
 
     subscript_expression: ($) =>
       prec.right(
-        PREC.SUBSCRIPT,
+        PREC.POSTFIX,
         seq(
           field("object", choice($.expression, $.primary_expression)),
-          "[",
+          // Indexing must touch its operand: `[` after a newline starts the next array item.
+          alias($._index_open, "["),
           optional("?"),
+          // `^1` counts from the end.
+          optional("^"),
           field("index", $.expression),
           "]",
         ),
@@ -280,7 +314,7 @@ module.exports = grammar({
 
     resource_expression: ($) =>
       prec.right(
-        PREC.SUBSCRIPT,
+        PREC.POSTFIX,
         seq(field("object", choice($.expression, $.primary_expression)), "::", field("resource", $.identifier)),
       ),
 
@@ -343,7 +377,7 @@ module.exports = grammar({
 
     null: (_) => "null",
 
-    string: ($) => choice($._string_literal, $._multiline_string_literal),
+    string: ($) => choice($._string_literal, $._multiline_string_literal, $._interpolated_string_literal),
 
     _string_literal: ($) =>
       seq(
@@ -361,9 +395,24 @@ module.exports = grammar({
         ),
         "'",
       ),
-    string_content: (_) => token(prec(-1, /[^'$\\]+/)),
+    // Outranks the comment tokens, so `//` and `/*` inside a string stay part of it.
+    string_content: (_) => token.immediate(prec(1, /[^'$\\]+/)),
 
-    _multiline_string_literal: ($) => seq("'''", alias($.multiline_string_content, $.string_content), "'''"),
+    _multiline_string_literal: ($) => seq("'''", optional(alias($.multiline_string_content, $.string_content)), "'''"),
+
+    // `$'''...'''` interpolates `${}`; with more dollars, only as many dollars before `{` do.
+    _interpolated_string_literal: ($) =>
+      seq(
+        alias($._interpolated_string_start, "'''"),
+        repeat(
+          choice(
+            alias($._interpolated_string_content, $.string_content),
+            alias($._interpolated_interpolation, $.interpolation),
+          ),
+        ),
+        alias($._interpolated_string_end, "'''"),
+      ),
+    _interpolated_interpolation: ($) => seq(alias($._interpolated_interpolation_start, "${"), $.expression, "}"),
 
     multiline_string_content: ($) => repeat1($._multiline_string_content),
 
@@ -390,6 +439,8 @@ module.exports = grammar({
             "output",
             "param",
             "resource",
+            "resourceInput",
+            "resourceOutput",
             "existing",
             "type",
             "var",
@@ -413,8 +464,11 @@ module.exports = grammar({
           $.null,
           $.array_type,
           $.object,
+          // A tuple type.
+          $.array,
           $.primitive_type,
           $.member_expression,
+          $.non_null_expression,
           $.parameterized_type,
           $.nullable_type,
           $.negated_type,
@@ -423,9 +477,13 @@ module.exports = grammar({
       ),
 
     primitive_type: (_) => choice(...primitive_types),
-    array_type: ($) => seq($.type, "[", "]"),
+    array_type: ($) => seq($.type, choice("[", alias($._index_open, "[")), "]"),
+    _index_open: (_) => token.immediate("["),
     nullable_type: ($) =>
-      seq(choice($.expression, $.primitive_type, $.array_type, $.parenthesized_type), choice("!", prec(-1, "?"))),
+      seq(
+        choice($.expression, $.primitive_type, $.array_type, $.parenthesized_type),
+        prec(-1, choice("?", alias($._nullable_line_end, "?"))),
+      ),
 
     negated_type: ($) => prec.right(seq("!", $.type)),
 
@@ -439,7 +497,11 @@ module.exports = grammar({
 
     parenthesized_type: ($) => seq("(", $.type, ")"),
 
-    parameterized_type: ($) => prec(2, seq(optional(seq($.identifier, ".")), "resource", $.type_arguments)),
+    parameterized_type: ($) =>
+      prec(
+        2,
+        seq(optional(seq($.identifier, ".")), choice("resource", "resourceInput", "resourceOutput"), $.type_arguments),
+      ),
 
     type_arguments: ($) => seq("<", commaSep1($.string), ">"),
 

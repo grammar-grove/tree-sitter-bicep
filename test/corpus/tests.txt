@@ -622,3 +622,406 @@ var first = warehouse.listBins().first
           (property_identifier))
         (arguments))
       (property_identifier))))
+
+================================================================================
+Comment markers inside strings
+================================================================================
+
+var url = 'http://host/*not-a-comment*/'
+var tail = '${url}//path'
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (string
+      (string_content)))
+  (variable_declaration
+    (identifier)
+    (string
+      (interpolation
+        (identifier))
+      (string_content))))
+
+================================================================================
+Member access and indexing bind tighter than operators
+================================================================================
+
+var a = !b.c
+var d = -e[0]
+var f = g + h.i
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (unary_expression
+      (member_expression
+        (identifier)
+        (property_identifier))))
+  (variable_declaration
+    (identifier)
+    (unary_expression
+      (subscript_expression
+        (identifier)
+        (number))))
+  (variable_declaration
+    (identifier)
+    (binary_expression
+      (identifier)
+      (member_expression
+        (identifier)
+        (property_identifier)))))
+
+================================================================================
+Non-null assertion
+================================================================================
+
+var a = b!.c
+var d = e!
+var f = [
+  g
+  !h
+]
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (member_expression
+      (non_null_expression
+        (identifier))
+      (property_identifier)))
+  (variable_declaration
+    (identifier)
+    (non_null_expression
+      (identifier)))
+  (variable_declaration
+    (identifier)
+    (array
+      (identifier)
+      (unary_expression
+        (identifier)))))
+
+================================================================================
+Index on the next line starts a new item
+================================================================================
+
+var a = [
+  b
+  [c]
+]
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (array
+      (identifier)
+      (array
+        (identifier)))))
+
+================================================================================
+Index from the end
+================================================================================
+
+var a = b[^1]
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (subscript_expression
+      (identifier)
+      (number))))
+
+================================================================================
+Spread
+================================================================================
+
+var a = {
+  ...b
+  c: [...d, 1]
+}
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (object
+      (spread_element
+        (identifier))
+      (object_property
+        (identifier)
+        (array
+          (spread_element
+            (identifier))
+          (number))))))
+
+================================================================================
+Typed variable and tuple type
+================================================================================
+
+var a bool = false
+param b [string, int] = ['c', 1]
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (type
+      (primitive_type))
+    (boolean))
+  (parameter_declaration
+    (identifier)
+    (type
+      (array
+        (identifier)
+        (identifier)))
+    (array
+      (string
+        (string_content))
+      (number))))
+
+================================================================================
+Parameter file statements
+================================================================================
+
+using './main.bicep'
+extends './base.bicepparam'
+param a = 'b'
+extensionConfig c with {
+  d: 1
+}
+using none
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (using_statement
+    (string
+      (string_content)))
+  (extends_statement
+    (string
+      (string_content)))
+  (parameter_declaration
+    (identifier)
+    (string
+      (string_content)))
+  (extension_config_statement
+    (identifier)
+    (object
+      (object_property
+        (identifier)
+        (number))))
+  (using_statement))
+
+================================================================================
+Import list on separate lines
+================================================================================
+
+import {
+  a
+  'b-c' as d
+} from 'e.bicep'
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (import_functionality
+    (identifier)
+    (string
+      (string_content))
+    (identifier)
+    (string
+      (string_content))))
+
+================================================================================
+Resource-derived types
+================================================================================
+
+param a resourceInput<'Microsoft.X/y@2024-01-01'>.tags?
+param b resourceOutput<'Microsoft.X/y@2024-01-01'>.properties
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (parameter_declaration
+    (identifier)
+    (type
+      (nullable_type
+        (member_expression
+          (parameterized_type
+            (type_arguments
+              (string
+                (string_content))))
+          (property_identifier)))))
+  (parameter_declaration
+    (identifier)
+    (type
+      (member_expression
+        (parameterized_type
+          (type_arguments
+            (string
+              (string_content))))
+        (property_identifier)))))
+
+================================================================================
+Nullable type at the end of a line
+================================================================================
+
+type a = {
+  b: c?
+  d: e? // f
+}
+var g = h ?
+  i : j
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (type_declaration
+    (identifier)
+    (object
+      (object_property
+        (identifier)
+        (nullable_type
+          (identifier)))
+      (object_property
+        (identifier)
+        (nullable_type
+          (identifier)))
+      (comment)))
+  (variable_declaration
+    (identifier)
+    (ternary_expression
+      (identifier)
+      (identifier)
+      (identifier))))
+
+================================================================================
+Parenthesized union in an object type
+================================================================================
+
+type a = {
+  b: (-1 | 1)
+  c: (
+    | 'd'
+    | 'e')
+}
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (type_declaration
+    (identifier)
+    (object
+      (object_property
+        (identifier)
+        (parenthesized_type
+          (type
+            (union_type
+              (number)
+              (number)))))
+      (object_property
+        (identifier)
+        (parenthesized_type
+          (type
+            (union_type
+              (string
+                (string_content))
+              (string
+                (string_content)))))))))
+
+================================================================================
+Trailing commas in parameters
+================================================================================
+
+func a(b string, c bool,
+) string => b
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (user_defined_function
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (type
+          (primitive_type)))
+      (parameter
+        (identifier)
+        (type
+          (primitive_type))))
+    (type
+      (primitive_type))
+    (identifier)))
+
+================================================================================
+Interpolated multiline strings
+================================================================================
+
+var a = $'''
+b ${c} $ '' d
+'''
+var e = $$'''${f} $${g} $$${h}'''
+var i = $''''''
+var j = $'''k${$'''${l}'''}'''
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (string
+      (string_content)
+      (interpolation
+        (identifier))
+      (string_content)))
+  (variable_declaration
+    (identifier)
+    (string
+      (string_content)
+      (interpolation
+        (identifier))
+      (string_content)
+      (string_content)
+      (interpolation
+        (identifier))))
+  (variable_declaration
+    (identifier)
+    (string))
+  (variable_declaration
+    (identifier)
+    (string
+      (string_content)
+      (interpolation
+        (string
+          (interpolation
+            (identifier)))))))
+
+================================================================================
+Multiline strings with quotes and when empty
+================================================================================
+
+var a = ''''b''''
+var c = ''''''
+
+--------------------------------------------------------------------------------
+
+(infrastructure
+  (variable_declaration
+    (identifier)
+    (string
+      (string_content)))
+  (variable_declaration
+    (identifier)
+    (string)))
