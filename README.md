@@ -15,9 +15,9 @@ the last synced commit.
 
 Newlines are not tokens, so two spellings are decided by spacing instead:
 
-- `!` (non-null) and `[` (index) must touch their operand. `a [0]` is read as two expressions.
-- A `?` that touches its operand and ends the line marks a nullable type, so a ternary cannot be written as
-  `condition?` followed by a newline.
+- `!` (non-null) and `[` (index) must touch their operand. `a [0]` is an error, or two elements inside an array.
+- In an object property or inside parentheses, a `?` that touches its operand and ends the line can mark a nullable
+  type, so write a ternary there with a space before the `?`.
 
 ## Use
 
